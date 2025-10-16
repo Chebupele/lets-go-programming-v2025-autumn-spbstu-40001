@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 )
 
@@ -9,77 +10,81 @@ type ComfortTemperature struct {
 	maxTemp int
 }
 
-func minimal(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
-}
+var ErrInvalidSign error = errors.New("invalid sign")
 
-func maximal(a, b int) int {
-	if a > b {
-		return a
-	}
-	return b
-}
-
-func (temperature *ComfortTemperature) updateTemperature(sign string, value int) {
+func (temperature *ComfortTemperature) UpdateTemperature(sign string, value int) error {
 	switch sign {
 	case "<=":
-		temperature.maxTemp = minimal(temperature.maxTemp, value)
+		temperature.maxTemp = min(temperature.maxTemp, value)
 	case ">=":
-		temperature.minTemp = maximal(temperature.minTemp, value)
+		temperature.minTemp = max(temperature.minTemp, value)
 	default:
-		fmt.Println("Invalid condition")
+		return ErrInvalidSign
+	}
+
+	return nil
+}
+
+var ErrInvalidTemperature error = errors.New("invalid temperature")
+
+func (temperature *ComfortTemperature) GetTemperature() (int, error) {
+	if temperature.maxTemp < temperature.minTemp {
+		return 0, ErrInvalidTemperature
+	}
+
+	return temperature.minTemp, nil
+}
+
+const minTemp, maxTemp, invalidTemp int = 15, 30, -1
+
+func main() {
+	var departmentsCount uint
+
+	_, err := fmt.Scan(&departmentsCount)
+	if err != nil {
+		fmt.Println("invalid departments count:", err)
+
 		return
 	}
 
-	if temperature.minTemp > temperature.maxTemp {
-		fmt.Println(-1)
-	} else {
-		fmt.Println(temperature.minTemp)
-	}
-}
+	for range departmentsCount {
+		var employeesCount int
 
-func readInt() int {
-	var number int
-	_, err := fmt.Scan(&number)
-	if err != nil {
-		fmt.Println("Invalid input:", err)
-		return -1
-	}
-	return number
-}
-
-func processDepartment(employeesCount int) {
-	temperature := ComfortTemperature{minTemp: 15, maxTemp: 30}
-
-	for employeeIndex := 0; employeeIndex < employeesCount; employeeIndex++ {
-		var conditionSign string
-		var conditionValue int
-
-		_, err := fmt.Scan(&conditionSign, &conditionValue)
+		_, err = fmt.Scan(&employeesCount)
 		if err != nil {
-			fmt.Println("Invalid input:", err)
+			fmt.Println("invalid employee count:", err)
+
 			return
 		}
 
-		temperature.updateTemperature(conditionSign, conditionValue)
-	}
-}
+		temperature := ComfortTemperature{minTemp, maxTemp}
 
-func main() {
-	departmentsCount := readInt()
-	if departmentsCount <= 0 {
-		return
-	}
+		for range employeesCount {
+			var (
+				conditionSign  string
+				conditionValue int
+			)
 
-	for departmentIndex := 0; departmentIndex < departmentsCount; departmentIndex++ {
-		employeesCount := readInt()
-		if employeesCount <= 0 {
-			continue
+			_, err = fmt.Scan(&conditionSign, &conditionValue)
+			if err != nil {
+				fmt.Println("invalid temperature value:", err)
+
+				return
+			}
+
+			err = temperature.UpdateTemperature(conditionSign, conditionValue)
+			if err != nil {
+				fmt.Println("failed to update temperature:", err)
+
+				return
+			}
+
+			currentTemperature, err := temperature.GetTemperature()
+			if err != nil {
+				fmt.Println(invalidTemp)
+			} else {
+				fmt.Println(currentTemperature)
+			}
 		}
-
-		processDepartment(employeesCount)
 	}
 }
